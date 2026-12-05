@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('页面不存在', '', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="surface form-narrow empty-state">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <h1 class="h4 fw-bold text-dark">页面不存在</h1>
+        <p>该页面可能已移除，或地址有误。</p>
+        <a th:href="@{/}" class="btn btn-primary rounded-pill px-3">返回书籍广场</a>
+    </div>
+</main>
+</html>

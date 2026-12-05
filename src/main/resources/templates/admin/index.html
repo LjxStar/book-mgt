@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('管理后台', '/admin', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="page-intro"><h1>管理后台</h1></div>
+    <nav th:replace="~{fragments/ui :: adminTabs('index')}"></nav>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3">
+        <div class="col">
+            <a class="surface d-block text-decoration-none p-4 h-100" th:href="@{/admin/users}">
+                <span class="text-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i> 用户数</span>
+                <div class="summary-value" th:text="${userCount}"></div>
+            </a>
+        </div>
+        <div class="col">
+            <a class="surface d-block text-decoration-none p-4 h-100" th:href="@{/admin/books}">
+                <span class="text-secondary"><i class="bi bi-book me-1" aria-hidden="true"></i> 书籍数</span>
+                <div class="summary-value" th:text="${bookCount}"></div>
+            </a>
+        </div>
+        <div class="col">
+            <a class="surface d-block text-decoration-none p-4 h-100" th:href="@{/admin/reports(status='PENDING')}">
+                <span class="text-secondary"><i class="bi bi-flag me-1" aria-hidden="true"></i> 待处理举报</span>
+                <div class="summary-value" th:text="${pendingReportCount}"></div>
+            </a>
+        </div>
+        <div class="col">
+            <div class="surface p-4 h-100">
+                <span class="text-secondary"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i> 进行中的交换</span>
+                <div class="summary-value" th:text="${activeExchangeCount}"></div>
+            </div>
+        </div>
+    </div>
+</main>
+</html>

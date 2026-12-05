@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('申请交换', '/exchanges', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="form-medium">
+        <a th:href="@{/books/{id}(id=${targetBook.id})}" class="d-inline-block mb-3 link-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> 返回书籍详情</a>
+        <div class="page-intro"><h1>申请交换</h1></div>
+        <div class="surface p-3 p-md-4">
+            <div class="d-flex gap-3 align-items-center border-bottom mb-4 pb-3">
+                <img th:if="${!#strings.isEmpty(targetBook.coverUrl)}" th:src="@{${targetBook.coverUrl}}" class="exchange-cover" alt="" data-fallback>
+                <div><div class="text-secondary small">想交换的书</div><div class="fw-bold" th:text="${targetBook.title}"></div></div>
+            </div>
+            <div th:if="${#lists.isEmpty(availableBooks)}">
+                <p>书架里还没有可用于交换的书籍。</p>
+                <a th:href="@{/my/books/new}" class="btn btn-primary">发布书籍</a>
+            </div>
+            <form th:unless="${#lists.isEmpty(availableBooks)}" th:action="@{/exchanges}" method="post">
+                <input type="hidden" name="targetBookId" th:value="${targetBook.id}">
+                <div class="mb-3">
+                    <label class="form-label required-label" for="applicantBookId">拿来交换的书</label>
+                    <select id="applicantBookId" name="applicantBookId" class="form-select" required>
+                        <option value="">请选择我的书</option>
+                        <option th:each="book : ${availableBooks}" th:value="${book.id}" th:text="${book.title}"></option>
+                    </select>
+                </div>
+                <div class="mb-3"><label class="form-label" for="remark">交换留言</label><textarea class="form-control" id="remark" name="remark" rows="3" maxlength="255" placeholder="例如方便线下交接的时间和地点"></textarea></div>
+                <button class="btn btn-primary" type="submit">发送交换申请</button>
+            </form>
+        </div>
+    </div>
+</main>
+</html>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bookmgt.mapper.BookMapper">
+    <sql id="bookView">
+        <bind name="pending" value="@com.bookmgt.common.enums.ExchangeStatus@PENDING"/>
+        SELECT b.*, c.name AS category_name, u.username AS owner_name,
+               (SELECT COUNT(*) FROM book_exchange e
+                 WHERE e.target_book_id = b.id AND e.status = #{pending} AND e.deleted = 0) AS pending_count
+        FROM book b
+        LEFT JOIN category c ON c.id = b.category_id AND c.deleted = 0
+        LEFT JOIN `user` u ON u.id = b.owner_id AND u.deleted = 0
+    </sql>
+
+    <sql id="keywordFilter">
+        <if test="keyword != null and keyword != ''">
+            AND (b.title LIKE CONCAT('%', #{keyword}, '%')
+                 OR b.author LIKE CONCAT('%', #{keyword}, '%')
+                 OR u.username LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectHall" resultType="com.bookmgt.vo.BookView">
+        <bind name="available" value="@com.bookmgt.common.enums.BookStatus@AVAILABLE"/>
+        <bind name="exchanging" value="@com.bookmgt.common.enums.BookStatus@EXCHANGING"/>
+        <include refid="bookView"/>
+        WHERE b.deleted = 0 AND b.status IN (#{available}, #{exchanging})
+        <include refid="keywordFilter"/>
+        <if test="viewerId != null">AND b.owner_id != #{viewerId}</if>
+        <if test="categoryId != null">AND b.category_id = #{categoryId}</if>
+        <if test="conditionLevel != null">AND b.condition_level = #{conditionLevel}</if>
+        ORDER BY
+        <choose>
+            <when test="sort == 'condition'">b.condition_level DESC,</when>
+            <when test="sort == 'available'">CASE WHEN b.status = #{available} THEN 0 ELSE 1 END,</when>
+        </choose>
+        b.create_at DESC, b.id DESC
+    </select>
+
+    <select id="selectDetail" resultType="com.bookmgt.vo.BookView">
+        <include refid="bookView"/>
+        WHERE b.id = #{bookId} AND b.deleted = 0
+    </select>
+
+    <select id="selectShelf" resultType="com.bookmgt.vo.BookView">
+        <include refid="bookView"/>
+        WHERE b.owner_id = #{ownerId} AND b.deleted = 0
+        <if test="status != null">AND b.status = #{status}</if>
+        ORDER BY b.create_at DESC, b.id DESC
+    </select>
+
+    <select id="selectAdminBooks" resultType="com.bookmgt.vo.BookView">
+        <include refid="bookView"/>
+        WHERE b.deleted = 0
+        <include refid="keywordFilter"/>
+        <if test="status != null">AND b.status = #{status}</if>
+        ORDER BY b.create_at DESC, b.id DESC
+    </select>
+</mapper>

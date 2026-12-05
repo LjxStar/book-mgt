@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('书籍广场', '/', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <section class="hall-hero mb-4 d-flex justify-content-between align-items-center gap-3">
+        <div class="page-intro mb-0">
+            <h1>书籍广场</h1>
+            <p>浏览闲置书籍，用自己的书交换下一本想读的书。</p>
+        </div>
+        <div class="hero-mark d-none d-sm-grid" aria-hidden="true"><i class="bi bi-bookshelf"></i></div>
+    </section>
+    <form th:action="@{/}" method="get" class="surface p-3 p-md-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-lg">
+                <label for="keyword" class="form-label small fw-semibold">搜索</label>
+                <input type="search" id="keyword" class="form-control" name="keyword" th:value="${keyword}" maxlength="100" placeholder="书名、作者或发布人">
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="category" class="form-label small fw-semibold">分类</label>
+                <select id="category" name="categoryId" class="form-select">
+                    <option value="">全部分类</option>
+                    <option th:each="item : ${categories}" th:value="${item.id}" th:text="${item.name}" th:selected="${categoryId != null and categoryId == item.id}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="condition" class="form-label small fw-semibold">成色</label>
+                <select id="condition" name="conditionLevel" class="form-select"><th:block th:replace="~{fragments/ui :: conditions(${conditionLevel}, '全部成色')}"></th:block></select>
+            </div>
+            <div class="col-8 col-md-3 col-lg-2">
+                <label for="sort" class="form-label small fw-semibold">排序</label>
+                <select id="sort" name="sort" class="form-select">
+                    <option value="newest" th:selected="${sort == 'newest'}">最新发布</option>
+                    <option value="condition" th:selected="${sort == 'condition'}">成色从新到旧</option>
+                    <option value="available" th:selected="${sort == 'available'}">可交换优先</option>
+                </select>
+            </div>
+            <div class="col-4 col-md-3 col-lg-auto d-grid"><button class="btn btn-primary px-lg-4" type="submit"><i class="bi bi-search" aria-hidden="true"></i> 搜索</button></div>
+        </div>
+    </form>
+    <div class="d-flex flex-wrap justify-content-between results-header mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0 fw-bold">发现书籍</h2>
+            <span class="badge text-bg-light border rounded-pill" th:text="|${books.total} 本|"></span>
+        </div>
+        <a th:if="${currentUser != null}" class="btn btn-primary rounded-pill px-3" th:href="@{/my/books/new}"><i class="bi bi-plus-lg" aria-hidden="true"></i> 发布书籍</a>
+    </div>
+    <div th:if="${#lists.isEmpty(books.records)}" class="surface empty-state">
+        <i class="bi bi-search" aria-hidden="true"></i>没有找到符合条件的书籍
+    </div>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        <article class="col" th:each="book : ${books.records}">
+            <div class="surface book-card">
+                <a class="cover-frame" th:href="@{/books/{id}(id=${book.id})}" th:aria-label="|查看${book.title}|">
+                    <th:block th:replace="~{fragments/ui :: cover(${book}, true)}"></th:block>
+                </a>
+                <div class="p-3 flex-grow-1">
+                    <a class="book-card-title" th:href="@{/books/{id}(id=${book.id})}" th:text="${book.title}"></a>
+                    <div th:if="${!#strings.isEmpty(book.author)}" class="book-card-meta mt-1" th:text="${book.author}"></div>
+                    <div class="d-flex justify-content-between gap-2 border-top mt-3 pt-2 book-card-meta">
+                        <span th:text="${book.categoryName}"></span>
+                        <span class="text-truncate"><i class="bi bi-person" aria-hidden="true"></i> <span th:text="${book.ownerName}"></span></span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+    <nav th:replace="~{fragments/ui :: pagination(${books}, @{/(page=${books.page - 1}, keyword=${keyword}, categoryId=${categoryId}, conditionLevel=${conditionLevel}, sort=${sort})}, @{/(page=${books.page + 1}, keyword=${keyword}, categoryId=${categoryId}, conditionLevel=${conditionLevel}, sort=${sort})})}"></nav>
+</main>
+</html>

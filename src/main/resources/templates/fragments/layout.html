@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, active, content)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · Book-MGT|">Book-MGT</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="site-header">
+    <nav class="navbar navbar-expand-lg container" aria-label="主导航">
+        <a class="navbar-brand brand" th:href="@{/}">
+            <span class="brand-icon"><i class="bi bi-book-half" aria-hidden="true"></i></span>
+            <span>Book-Mgt <small>书易交换</small></span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="展开导航">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="main-nav">
+            <ul class="navbar-nav gap-lg-1 me-auto ms-lg-3 py-2 py-lg-0">
+                <li class="nav-item" th:if="${currentUser == null}">
+                    <a class="nav-link" th:classappend="${active == '/'} ? 'active'" th:href="@{/}"><i class="bi bi-compass" aria-hidden="true"></i> 书籍广场</a>
+                </li>
+                <li class="nav-item" th:each="menu : ${menus}" th:if="${currentUser != null}">
+                    <a class="nav-link" th:classappend="${active == menu.path} ? 'active'" th:href="@{${menu.path}}">
+                        <i th:class="${#strings.startsWith(menu.icon, 'bi ')} ? ${menu.icon} : |bi ${menu.icon}|" aria-hidden="true"></i>
+                        <span th:text="${menu.menuName}">菜单</span>
+                        <span class="badge rounded-pill text-bg-danger" th:if="${menu.path == '/exchanges' and exchangeBadge != null and exchangeBadge > 0}" th:text="${exchangeBadge}"></span>
+                        <span class="badge rounded-pill text-bg-danger" th:if="${menu.path == '/admin' and reportBadge != null and reportBadge > 0}" th:text="${reportBadge}"></span>
+                    </a>
+                </li>
+            </ul>
+            <div th:if="${currentUser == null}" class="d-flex align-items-center gap-2 pb-2 pb-lg-0">
+                <a class="btn btn-light rounded-pill px-3" th:href="@{/login}">登录</a>
+                <a class="btn btn-primary rounded-pill px-3" th:href="@{/register}">注册</a>
+            </div>
+            <div th:if="${currentUser != null}" class="d-flex align-items-center gap-2 pb-2 pb-lg-0">
+                <a class="nav-account" th:href="@{/profile}">
+                    <img th:if="${!#strings.isEmpty(currentUser.avatar)}" th:src="@{${currentUser.avatar}}" alt="" class="nav-avatar" data-fallback>
+                    <i th:if="${#strings.isEmpty(currentUser.avatar)}" class="bi bi-person-circle" aria-hidden="true"></i>
+                    <span th:text="${currentUser.username}"></span>
+                </a>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button class="btn btn-outline-secondary btn-sm rounded-pill" type="submit">退出</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+</header>
+<th:block th:replace="${content}"></th:block>
+<footer class="site-footer">
+    <div class="container">Book-MGT · 闲置书籍共享与交换</div>
+</footer>
+<div class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true" id="toasts">
+    <div th:if="${successMessage}" class="toast align-items-center text-bg-success border-0" role="status" data-show>
+        <div class="d-flex">
+            <div class="toast-body" th:text="${successMessage}"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="关闭"></button>
+        </div>
+    </div>
+    <div th:if="${errorMessage}" class="toast align-items-center text-bg-danger border-0" role="alert" data-show>
+        <div class="d-flex">
+            <div class="toast-body" th:text="${errorMessage}"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="关闭"></button>
+        </div>
+    </div>
+    <div class="toast align-items-center text-bg-danger border-0" role="alert" id="form-toast">
+        <div class="d-flex">
+            <div class="toast-body"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="关闭"></button>
+        </div>
+    </div>
+</div>
+<script th:src="@{/vendor/bootstrap/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

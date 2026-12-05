@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bookmgt.mapper.BookExchangeMapper">
+    <select id="selectExchangePage" resultType="com.bookmgt.vo.ExchangeView">
+        SELECT e.*,
+               COALESCE(offered.title, '已删除书籍') AS applicant_book_title,
+               offered.cover_url AS applicant_book_cover_url,
+               COALESCE(target.title, '已删除书籍') AS target_book_title,
+               target.cover_url AS target_book_cover_url,
+               COALESCE(applicant.username, '已注销用户') AS applicant_name,
+               applicant.phone AS applicant_phone,
+               COALESCE(owner.username, '已注销用户') AS owner_name,
+               owner.phone AS owner_phone
+        FROM book_exchange e
+        LEFT JOIN book offered ON offered.id = e.applicant_book_id AND offered.deleted = 0
+        LEFT JOIN book target ON target.id = e.target_book_id AND target.deleted = 0
+        LEFT JOIN `user` applicant ON applicant.id = e.applicant_id AND applicant.deleted = 0
+        LEFT JOIN `user` owner ON owner.id = e.owner_id AND owner.deleted = 0
+        WHERE e.deleted = 0
+        <choose>
+            <when test="received">AND e.owner_id = #{userId}</when>
+            <otherwise>AND e.applicant_id = #{userId}</otherwise>
+        </choose>
+        ORDER BY e.create_at DESC, e.id DESC
+    </select>
+
+    <select id="countActions" resultType="long">
+        <bind name="pending" value="@com.bookmgt.common.enums.ExchangeStatus@PENDING"/>
+        <bind name="handover" value="@com.bookmgt.common.enums.ExchangeStatus@HANDOVER"/>
+        SELECT COUNT(*) FROM book_exchange
+        WHERE deleted = 0 AND (
+            (status = #{pending} AND owner_id = #{userId})
+            OR (status = #{handover} AND (
+                (owner_id = #{userId} AND owner_confirmed = 0)
+                OR (applicant_id = #{userId} AND applicant_confirmed = 0)
+            ))
+        )
+    </select>
+</mapper>

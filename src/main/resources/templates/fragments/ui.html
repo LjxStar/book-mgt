@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="conditions(selected, emptyLabel)">
+    <option value="" th:text="${emptyLabel}">请选择成色</option>
+    <option value="5" th:selected="${selected == 5}">全新</option>
+    <option value="4" th:selected="${selected == 4}">九成新</option>
+    <option value="3" th:selected="${selected == 3}">八成新</option>
+    <option value="2" th:selected="${selected == 2}">七成新</option>
+    <option value="1" th:selected="${selected == 1}">六成新及以下</option>
+</th:block>
+<span th:fragment="condition(level)" th:switch="${level}">
+    <span th:case="5">全新</span>
+    <span th:case="4">九成新</span>
+    <span th:case="3">八成新</span>
+    <span th:case="2">七成新</span>
+    <span th:case="*">六成新及以下</span>
+</span>
+<span th:fragment="status(status)" class="status-label" th:classappend="|status-${#strings.toLowerCase(#strings.replace(status.name(), '_', '-'))}|" th:text="${status.label}">可交换</span>
+<th:block th:fragment="cover(book, showPending)">
+    <i class="bi bi-book cover-placeholder" aria-hidden="true"></i>
+    <img th:if="${!#strings.isEmpty(book.coverUrl)}" th:src="@{${book.coverUrl}}" class="cover-img" loading="lazy" th:alt="|${book.title}的封面|" data-fallback>
+    <th:block th:if="${showPending and book.status.name() == 'AVAILABLE' and book.pendingCount > 0}">
+        <span class="status-label status-waiting" th:text="|待成交 · ${book.pendingCount} 人申请|"></span>
+    </th:block>
+    <th:block th:unless="${showPending and book.status.name() == 'AVAILABLE' and book.pendingCount > 0}">
+        <span th:replace="~{fragments/ui :: status(${book.status})}"></span>
+    </th:block>
+    <span class="condition-label"><span th:replace="~{fragments/ui :: condition(${book.conditionLevel})}"></span></span>
+</th:block>
+<nav th:fragment="pagination(data, previous, next)" th:if="${data.pages > 1}" class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4" aria-label="分页">
+    <span class="small text-secondary" th:text="|第 ${data.page} 页，共 ${data.pages} 页|"></span>
+    <div class="d-flex gap-2">
+        <a th:if="${data.page > 1}" class="btn btn-outline-primary btn-sm rounded-pill px-3" rel="prev" th:href="${previous}">上一页</a>
+        <a th:if="${data.page < data.pages}" class="btn btn-outline-primary btn-sm rounded-pill px-3" rel="next" th:href="${next}">下一页</a>
+    </div>
+</nav>
+<nav th:fragment="adminTabs(active)" class="surface d-flex flex-wrap gap-2 p-2 mb-4" aria-label="管理后台">
+    <a class="admin-tab" th:classappend="${active == 'index'} ? 'active'" th:href="@{/admin}">概览</a>
+    <a class="admin-tab" th:classappend="${active == 'categories'} ? 'active'" th:href="@{/admin/categories}">分类管理</a>
+    <a class="admin-tab" th:classappend="${active == 'users'} ? 'active'" th:href="@{/admin/users}">用户管理</a>
+    <a class="admin-tab" th:classappend="${active == 'books'} ? 'active'" th:href="@{/admin/books}">书籍管理</a>
+    <a class="admin-tab" th:classappend="${active == 'reports'} ? 'active'" th:href="@{/admin/reports}">违规举报
+        <span th:if="${reportBadge != null and reportBadge > 0}" class="badge rounded-pill text-bg-danger" th:text="${reportBadge}"></span>
+    </a>
+</nav>
+<th:block th:fragment="moderationActions">
+    <fieldset class="mb-3">
+        <legend class="form-label mb-2">联动处置</legend>
+        <div class="d-flex flex-wrap gap-3">
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="offShelf" value="true">下架相关书籍</label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="cancel" value="true">取消相关交换</label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="strike" value="true">记录一次违规</label>
+            <label class="form-check"><input class="form-check-input" type="checkbox" name="ban" value="true">封禁被举报人</label>
+        </div>
+    </fieldset>
+</th:block>
+</body>
+</html>

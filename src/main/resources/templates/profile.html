@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('个人中心', '/profile', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="page-intro"><h1>个人中心</h1></div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <form th:action="@{/profile}" method="post" enctype="multipart/form-data" class="surface p-3 p-md-4">
+                <h2 class="h5 fw-bold mb-3">个人资料</h2>
+                <div class="mb-3">
+                    <label class="form-label" for="avatar">头像</label>
+                    <div class="mb-2 position-relative profile-avatar">
+                        <div class="profile-avatar avatar-placeholder position-absolute top-0 start-0"><i class="bi bi-person" aria-hidden="true"></i></div>
+                        <img class="profile-avatar position-absolute top-0 start-0" id="avatar-preview"
+                             th:src="${!#strings.isEmpty(user.avatar)} ? @{${user.avatar}} : _" th:attr="data-original=${user.avatar}"
+                             th:hidden="${#strings.isEmpty(user.avatar)}" alt="头像预览" data-fallback>
+                    </div>
+                    <input type="file" class="form-control" id="avatar" name="avatar" accept=".jpg,.jpeg,.png,.webp" data-image data-preview="avatar-preview">
+                    <div class="form-text">支持 JPG、PNG、WebP，图片不超过 2 MB。</div>
+                </div>
+                <div class="mb-3"><label class="form-label" for="username">用户名</label><input class="form-control" id="username" th:value="${user.username}" readonly></div>
+                <div class="mb-3"><label class="form-label" for="phone">手机号</label><input type="tel" class="form-control" id="phone" name="phone" th:value="${user.phone}" pattern="1[3-9][0-9]{9}" maxlength="11" autocomplete="tel-national" required></div>
+                <div class="mb-3"><label class="form-label" for="email">邮箱</label><input type="email" class="form-control" id="email" name="email" th:value="${user.email}" maxlength="100" autocomplete="email"></div>
+                <button class="btn btn-primary" type="submit">保存资料</button>
+            </form>
+        </div>
+        <div class="col-lg-6">
+            <form th:action="@{/profile/password}" method="post" class="surface p-3 p-md-4">
+                <h2 class="h5 fw-bold mb-3">修改密码</h2>
+                <div class="mb-3"><label class="form-label" for="oldPassword">当前密码</label><input type="password" class="form-control" id="oldPassword" name="oldPassword" autocomplete="current-password" required></div>
+                <div class="mb-3"><label class="form-label" for="password">新密码</label><input type="password" class="form-control" id="password" name="password" autocomplete="new-password" minlength="6" maxlength="20" aria-describedby="new-password-help" required><div class="form-text" id="new-password-help">6–20 个字符</div></div>
+                <div class="mb-3"><label class="form-label" for="confirmation">确认新密码</label><input type="password" class="form-control" id="confirmation" name="confirmation" autocomplete="new-password" data-match="password" required></div>
+                <button class="btn btn-primary" type="submit">更新密码</button>
+            </form>
+        </div>
+    </div>
+</main>
+</html>

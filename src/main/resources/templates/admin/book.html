@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('书籍管理', '/admin', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="page-intro"><h1>书籍管理</h1></div>
+    <nav th:replace="~{fragments/ui :: adminTabs('books')}"></nav>
+    <form class="surface p-3 mb-4" th:action="@{/admin/books}" method="get">
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md"><label for="keyword" class="form-label">搜索书籍</label><input type="search" class="form-control" name="keyword" id="keyword" th:value="${keyword}" placeholder="书名、作者或发布人"></div>
+            <div class="col col-md-3">
+                <label for="status" class="form-label">状态</label>
+                <select class="form-select" id="status" name="status">
+                    <option value="">全部状态</option>
+                    <option value="AVAILABLE" th:selected="${status == 'AVAILABLE'}">可交换</option>
+                    <option value="EXCHANGING" th:selected="${status == 'EXCHANGING'}">交换中</option>
+                    <option value="OFF_SHELF" th:selected="${status == 'OFF_SHELF'}">下架中</option>
+                    <option value="TRADED" th:selected="${status == 'TRADED'}">已交易</option>
+                </select>
+            </div>
+            <div class="col-auto"><button class="btn btn-primary px-4" type="submit">搜索</button></div>
+        </div>
+    </form>
+    <div class="surface table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light"><tr><th scope="col">编号</th><th scope="col">书名</th><th scope="col">分类</th><th scope="col">发布人</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
+            <tbody>
+                <tr th:if="${#lists.isEmpty(books.records)}"><td colspan="6" class="text-secondary text-center">没有找到符合条件的书籍</td></tr>
+                <tr th:each="book : ${books.records}">
+                    <td th:text="${book.id}"></td>
+                    <td class="fw-semibold"><a th:href="@{/books/{id}(id=${book.id})}" th:text="${book.title}"></a></td>
+                    <td th:text="${book.categoryName}"></td>
+                    <td th:text="${book.ownerName}"></td>
+                    <td><span th:replace="~{fragments/ui :: status(${book.status})}"></span></td>
+                    <td>
+                        <form th:if="${book.status.name() == 'AVAILABLE'}" th:action="@{/admin/books/{id}/off-shelf(id=${book.id})}" method="post" data-confirm="确定强制下架这本书吗？">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">强制下架</button>
+                        </form>
+                        <span th:if="${book.status.name() == 'EXCHANGING'}" class="small text-secondary">需先处理交换</span>
+                        <span th:if="${book.status.name() == 'OFF_SHELF' or book.status.name() == 'TRADED'}" class="small text-secondary">—</span>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <nav th:replace="~{fragments/ui :: pagination(${books}, @{/admin/books(page=${books.page - 1}, keyword=${keyword}, status=${status})}, @{/admin/books(page=${books.page + 1}, keyword=${keyword}, status=${status})})}"></nav>
+</main>
+</html>

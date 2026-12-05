@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('分类管理', '/admin', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="page-intro"><h1>分类管理</h1></div>
+    <nav th:replace="~{fragments/ui :: adminTabs('categories')}"></nav>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="surface table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th scope="col">分类</th><th scope="col">排序</th><th scope="col">说明</th><th scope="col">操作</th></tr></thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(categories)}"><td colspan="4" class="text-center text-secondary">暂无分类</td></tr>
+                        <tr th:each="item : ${categories}">
+                            <td class="fw-semibold" th:text="${item.name}"></td>
+                            <td th:text="${item.sort}"></td>
+                            <td th:text="${item.description}"></td>
+                            <td>
+                                <div class="action-grid">
+                                    <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal"
+                                            th:attr="data-bs-target=|#edit-category-${item.id}|">编辑</button>
+                                    <form th:action="@{/admin/categories/{id}/delete(id=${item.id})}" method="post" data-confirm="确定删除此分类吗？">
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">删除</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <form th:action="@{/admin/categories}" method="post" class="surface p-3 p-md-4">
+                <h2 class="h5 fw-bold mb-3">新增分类</h2>
+                <div class="mb-3"><label class="form-label required-label" for="name">分类名称</label><input class="form-control" id="name" name="name" maxlength="50" required></div>
+                <div class="mb-3"><label class="form-label" for="sort">排序</label><input class="form-control" id="sort" name="sort" type="number" value="0"></div>
+                <div class="mb-3"><label class="form-label" for="description">说明</label><textarea class="form-control" id="description" name="description" rows="3" maxlength="200"></textarea></div>
+                <button type="submit" class="btn btn-primary">新增分类</button>
+            </form>
+        </div>
+    </div>
+    <div th:each="item : ${categories}" class="modal fade" th:id="|edit-category-${item.id}|" tabindex="-1" th:aria-labelledby="|edit-category-label-${item.id}|" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content" th:action="@{/admin/categories}" method="post">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" th:id="|edit-category-label-${item.id}|">编辑分类</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="id" th:value="${item.id}">
+                    <label class="d-block mb-3"><span class="form-label d-block required-label">分类名称</span><input class="form-control" name="name" th:value="${item.name}" maxlength="50" required></label>
+                    <label class="d-block mb-3"><span class="form-label d-block">排序</span><input class="form-control" name="sort" type="number" th:value="${item.sort}"></label>
+                    <label class="d-block"><span class="form-label d-block">说明</span><textarea class="form-control" name="description" rows="3" maxlength="200" th:text="${item.description}"></textarea></label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+</html>

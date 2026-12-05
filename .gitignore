@@ -1,0 +1,22 @@
+# 构建产物（jar、class 都在 target 里，不必再单独写 *.jar）
+/target/
+
+# IDE
+.idea/
+*.iml
+
+# 运行时数据与日志（upload 是用户上传的封面/头像/证据图）
+/upload/
+logs/
+*.log
+
+# 密钥：compose 的数据库密码、记住我签名密钥
+.env
+.env.*
+
+# 备份（数据库 dump 与 upload 压缩包）
+/backup/
+
+# 系统文件
+.DS_Store
+Thumbs.db

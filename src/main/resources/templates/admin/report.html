@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: page('违规举报', '/admin', ~{::main})}">
+<main class="container py-4 py-md-5">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 page-intro">
+        <h1 class="mb-0">违规举报</h1>
+        <a class="btn btn-primary rounded-pill px-3" th:href="@{/admin/reports/new}"><i class="bi bi-plus-lg" aria-hidden="true"></i> 管理员录入</a>
+    </div>
+    <nav th:replace="~{fragments/ui :: adminTabs('reports')}"></nav>
+    <nav class="surface d-flex flex-wrap gap-1 p-2 mb-4" aria-label="按审核状态筛选">
+        <a class="admin-tab" th:classappend="${#strings.isEmpty(status)} ? 'active'" th:href="@{/admin/reports}">全部举报</a>
+        <a class="admin-tab" th:classappend="${status == 'PENDING'} ? 'active'" th:href="@{/admin/reports(status='PENDING')}">待处理</a>
+        <a class="admin-tab" th:classappend="${status == 'APPROVED'} ? 'active'" th:href="@{/admin/reports(status='APPROVED')}">已通过</a>
+        <a class="admin-tab" th:classappend="${status == 'REJECTED'} ? 'active'" th:href="@{/admin/reports(status='REJECTED')}">已驳回</a>
+    </nav>
+    <div th:if="${#lists.isEmpty(reports.records)}" class="surface empty-state"><i class="bi bi-flag" aria-hidden="true"></i>没有符合条件的举报</div>
+    <div class="d-grid gap-3">
+        <article th:each="report : ${reports.records}" class="surface p-3 p-md-4">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <span th:replace="~{fragments/ui :: status(${report.status})}"></span>
+                <h2 class="h5 fw-bold mb-0" th:text="${report.violationType.label}"></h2>
+                <span class="text-secondary small ms-sm-auto" th:text="${#temporals.format(report.createAt, 'yyyy-MM-dd HH:mm')}"></span>
+            </div>
+            <div class="d-flex flex-wrap gap-3 small mt-2">
+                <a th:if="${report.targetType.name() == 'BOOK'}" th:href="@{/books/{id}(id=${report.targetId})}" th:text="|书籍 #${report.targetId}|"></a>
+                <span th:unless="${report.targetType.name() == 'BOOK'}" th:text="|交换单 #${report.targetId}|"></span>
+                <span th:text="${report.reporterId == null ? '管理员录入' : '举报人 #' + report.reporterId}"></span>
+            </div>
+            <p class="book-detail-description mt-3 mb-2" th:text="${report.description}"></p>
+            <a th:if="${!#strings.isEmpty(report.evidenceUrl)}" th:href="@{${report.evidenceUrl}}" class="d-inline-block mb-2" target="_blank" rel="noopener">查看证据图片</a>
+            <p th:if="${!#strings.isEmpty(report.handleResult)}" class="book-detail-description mb-2"><strong>处置结果：</strong><span th:text="${report.handleResult}"></span></p>
+            <p th:if="${!#strings.isEmpty(report.rejectReason)}" class="book-detail-description mb-2"><strong>驳回理由：</strong><span th:text="${report.rejectReason}"></span></p>
+            <p th:if="${report.handleAt != null}" class="mb-0 small text-secondary"><strong>处理时间：</strong><span th:text="${#temporals.format(report.handleAt, 'yyyy-MM-dd HH:mm')}"></span></p>
+            <details th:if="${report.status.name() == 'PENDING'}" class="report-detail border-top pt-3 mt-3">
+                <summary class="fw-semibold">处理举报</summary>
+                <div class="row g-4">
+                    <form class="col-lg-7" th:action="@{/admin/reports/{id}/review(id=${report.id})}" method="post" data-confirm-ban>
+                        <input type="hidden" name="approved" value="true">
+                        <label class="d-block mb-3"><span class="form-label d-block required-label">处置结果</span><textarea class="form-control" name="result" rows="2" maxlength="500" required></textarea></label>
+                        <th:block th:replace="~{fragments/ui :: moderationActions}"></th:block>
+                        <button class="btn btn-primary" type="submit">通过举报</button>
+                    </form>
+                    <form class="col-lg-5" th:action="@{/admin/reports/{id}/review(id=${report.id})}" method="post">
+                        <input type="hidden" name="approved" value="false">
+                        <label class="d-block mb-3"><span class="form-label d-block required-label">驳回理由</span><textarea class="form-control" name="rejectReason" rows="2" maxlength="255" required></textarea></label>
+                        <button class="btn btn-outline-danger" type="submit">驳回举报</button>
+                    </form>
+                </div>
+            </details>
+        </article>
+    </div>
+    <nav th:replace="~{fragments/ui :: pagination(${reports}, @{/admin/reports(page=${reports.page - 1}, status=${status})}, @{/admin/reports(page=${reports.page + 1}, status=${status})})}"></nav>
+</main>
+</html>

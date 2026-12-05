@@ -1,0 +1,35 @@
+bookmgt:
+  server:
+    # 端口
+    port: 8088
+  database:
+    # 数据库地址
+    host: localhost
+    # 数据库端口
+    port: 3306
+    # 数据库名称
+    dbname: book_mgt
+    username: root
+    password: 131452
+  redis:
+    # Redis地址
+    host: localhost
+    # Redis端口
+    port: 6379
+    # Redis密码
+    password: 131452
+    database: 10
+  upload:
+    # local或者oss，如果oss忽略本地上传路径
+    type: oss
+    # 本地上传路径
+    local-path: ./upload
+    # 上传文件最大限制
+    max-size: 2MB
+  aliyun:
+    oss:
+      endpoint: https://oss-cn-beijing.aliyuncs.com
+      region: cn-beijing
+      bucket-name: book-mgt
+      access-key-id: ${OSS_ACCESS_KEY_ID}
+      access-key-secret: ${OSS_ACCESS_KEY_SECRET}
