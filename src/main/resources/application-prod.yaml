@@ -1,0 +1,43 @@
+# ===================================================================
+# 生产环境（prod）—— 虚拟机 + Docker 部署
+# 可提交到 Git：不含密码，敏感值全部从环境变量注入。
+# 只写与公共配置不同的部分；可用环境变量与部署注意事项见 application-dev.example.yaml 附录。
+# ===================================================================
+spring:
+  datasource:
+    # 默认 mysql，对应 docker-compose 里的服务名（容器内的 localhost 是容器自己）
+    url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:book_mgt}?characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      # 收紧超时，避免 Redis 卡顿拖慢页面
+      connect-timeout: 2s
+      timeout: 2s
+  thymeleaf:
+    cache: true
+
+upload:
+  # 容器内用本地磁盘；该目录必须挂数据卷，否则重建容器丢图
+  type: ${UPLOAD_TYPE:local}
+  local-path: ${UPLOAD_LOCAL_PATH:/app/upload}
+
+logging:
+  file:
+    name: ${LOG_DIR:/app/logs}/book-mgt.log
+  level:
+    root: info
+    com.bookmgt: info
+  logback:
+    rollingpolicy:
+      max-file-size: 20MB
+      max-history: 14
+
+bookmgt:
+  security:
+    # 必须注入固定随机串，否则每次重启"记住我"全部失效（openssl rand -base64 32）
+    remember-key: ${BOOK_MGT_REMEMBER_KEY:}

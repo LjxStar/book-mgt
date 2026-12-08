@@ -32,7 +32,7 @@ import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 public class SecurityConfig {
     private final String rememberMeKey;
 
-    public SecurityConfig(@Value("${BOOK_MGT_REMEMBER_KEY:}") String configuredRememberMeKey) {
+    public SecurityConfig(@Value("${bookmgt.security.remember-key:}") String configuredRememberMeKey) {
         rememberMeKey = configuredRememberMeKey.isBlank() ? UUID.randomUUID().toString() : configuredRememberMeKey;
     }
 

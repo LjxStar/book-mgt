@@ -1,0 +1,174 @@
+# ===================================================================
+# 本地开发配置模板（dev.example）—— 同时是本项目的配置说明书
+#
+# 【这个文件不会被 Spring 加载】
+#   Boot 只认 application-{profile}.yaml，这里的 profile 名是 "dev.example"，
+#   而默认启用的是 dev，所以它纯粹是模板，可以安全提交到 Git。
+#
+# 【用法】
+#   cp src/main/resources/application-dev.example.yaml \
+#      src/main/resources/application-dev.yaml
+#   然后把 application-dev.yaml 里的占位密码改成自己本机的真实值（本文件不用动）。
+#
+# 【目录】
+#   1. dev 配置模板（逐项说明）
+#   2. 附录 A：可用环境变量清单
+#   3. 附录 B：公共配置项说明（application.yaml 里那些）
+#   4. 附录 C：prod 部署要点
+#
+# ===================================================================
+spring:
+  datasource:
+    # 本机 MySQL。connectionTimeZone 固定为东八区，否则时间字段会差 8 小时；
+    # allowPublicKeyRetrieval 是 MySQL 8 使用 caching_sha2_password 时的必需参数。
+    url: jdbc:mysql://localhost:3306/book_mgt?characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai
+    username: root
+    # ↓ 改成自己本机 MySQL 的密码；占位符不是合法密码，不改会连不上
+    password: your-mysql-password
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      # 没设密码就留空：password: ''
+      password: your-redis-password
+      # 用独立库号，避免和本机其它项目的 key 混在一起
+      database: 10
+      # 超时设短一点：本机没启动 Redis 时，请求会立刻失败并回落 MySQL 查询，
+      # 而不是卡在这里等默认的几十秒
+      connect-timeout: 1s
+      timeout: 1s
+  thymeleaf:
+    # 关掉模板缓存，改完 HTML 刷新浏览器即生效，不用重启
+    cache: false
+
+upload:
+  # local 存本地磁盘（开箱即用，不依赖云凭据）；oss 存阿里云 OSS
+  # 注意 OssConfig 只在 type=oss 时才创建客户端，所以 local 模式下不需要任何 AK/SK
+  type: ${UPLOAD_TYPE:local}
+  # 本地存储根目录，相对于启动时的工作目录
+  local-path: ${UPLOAD_LOCAL_PATH:./upload}
+
+aliyun:
+  oss:
+    # 不启用 OSS 就留空；启用时填真实桶名（endpoint / region 见 application.yaml 默认值）
+    bucket-name: ${OSS_BUCKET_NAME:}
+    # 建议通过环境变量注入，不要把 AK/SK 写死在文件里
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+
+logging:
+  level:
+    # 打印本项目的 debug 日志
+    com.bookmgt: debug
+    # 打开 Mapper 接口所在包的 debug，MyBatis 会把执行的 SQL 和参数都打出来，
+    # 本地排查最有用的一行。生产务必不要开，日志量很大。
+    com.bookmgt.mapper: debug
+
+bookmgt:
+  security:
+    # "记住我"的签名密钥。本地固定一个值，好处是重启应用后浏览器里的
+    # "记住我" Cookie 仍然能验证通过，不用反复登录（留空则每次启动随机生成）。
+    # 仅供开发使用；生产必须换成随机串，否则等于把签名密钥公开了。
+    remember-key: ${BOOK_MGT_REMEMBER_KEY:dev-local-remember-me-key}
+
+# ===================================================================
+# 附录 A：可用环境变量清单
+#
+# 所有配置都写成 ${变量名:默认值}，本地不设变量就用默认值，
+# 容器里注入同名变量即可覆盖，不需要改任何 yaml 文件。
+#
+#   ── 服务 ──
+#   SERVER_PORT              监听端口             默认 8088
+#   SPRING_PROFILES_ACTIVE   激活的 profile       默认 dev
+#
+#   ── MySQL ──
+#   DB_HOST                  主机                 默认 mysql（prod）/ localhost（dev）
+#   DB_PORT                  端口                 默认 3306
+#   DB_NAME                  库名                 默认 book_mgt
+#   DB_USERNAME              用户名               默认 root
+#   DB_PASSWORD              密码                 默认空
+#   DB_POOL_MAX_ACTIVE       连接池上限           默认 20
+#
+#   ── Redis ──
+#   REDIS_HOST / REDIS_PORT / REDIS_PASSWORD / REDIS_DATABASE
+#
+#   ── 文件存储 ──
+#   UPLOAD_TYPE              local / oss          默认 local
+#   UPLOAD_LOCAL_PATH        本地存储目录           默认 ./upload（prod 为 /app/upload）
+#   UPLOAD_MAX_SIZE          单张图片上限           默认 2MB
+#   OSS_ENDPOINT / OSS_REGION / OSS_BUCKET_NAME / OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET
+#
+#   ── 其它 ──
+#   LOG_DIR                  日志目录（prod）       默认 /app/logs
+#   BOOK_MGT_REMEMBER_KEY    "记住我"签名密钥
+#
+# ===================================================================
+# 附录 B：公共配置项说明（都写在 application.yaml 里）
+#
+#   server.port: 8088
+#     容器内也监听这个端口，宿主机端口在 docker-compose 里做映射。
+#
+#   server.error.include-message: never
+#     错误响应不带异常 message，避免把内部细节（SQL、类名）暴露给前端。
+#
+#   server.servlet.session.*
+#     http-only: 禁止 JS 读取会话 Cookie，缩小 XSS 影响面；
+#     same-site=lax: 跨站请求不携带 Cookie，配合 CSRF 防护。
+#
+#   server.shutdown: graceful + spring.lifecycle.timeout-per-shutdown-phase: 20s
+#     docker stop 发 SIGTERM 后，先处理完在途请求再退出，最多等 20 秒，
+#     避免用户点提交时正好赶上重启、请求被硬切断。
+#
+#   server.forward-headers-strategy: framework
+#     挂在 Nginx 后面时，按 X-Forwarded-Proto / X-Forwarded-Host 还原真实协议与主机，
+#     否则生成的绝对链接会变成 http://内部IP。
+#
+#   spring.datasource.druid.*（Druid 连接池）
+#     initial-size / min-idle: 1    保留 1 个空闲连接，冷启动更快
+#     max-active: 20                上限，可用 DB_POOL_MAX_ACTIVE 覆盖
+#     max-wait: 5000                取不到连接最多等 5 秒，超时抛异常而不是无限阻塞请求线程
+#     validation-query: SELECT 1     借出前探活
+#     keep-alive: true              定时探活空闲连接。MySQL 的 wait_timeout 默认 8 小时，
+#                                   超时后服务端单向断开连接，若不做探活，第二天第一个请求
+#                                   就会拿到失效连接报错 —— 容器化部署下这个坑很常见。
+#                                   注意它依赖 min-idle > 0，且 Druid 默认每 60 秒巡检一次。
+#
+#   spring.servlet.multipart.max-file-size: ${UPLOAD_MAX_SIZE:2MB}
+#     和 upload.max-size 共用同一个变量。两处必须一致：如果 multipart 上限更小，
+#     超限请求会在进入 Controller 之前就被容器拦掉（MaxUploadSizeExceededException），
+#     走不到 FileStorageServiceImpl 里的业务校验和友好提示。
+#
+#   spring.cache.redis.*
+#     type: redis + cache-names: category  —— 只缓存分类列表
+#     time-to-live: 10m                     —— 分类很少变，10 分钟足够；增删分类会主动清缓存
+#     key-prefix: 'book-mgt:'               —— 便于在 Redis 里区分本项目 key，也方便批量清理
+#     Redis 不可用时，CacheConfig 里的 CacheErrorHandler 会记录 debug 日志并回落 MySQL，
+#     页面照常打开，不会因为缓存挂了整站 500。
+#
+#   mybatis-plus.global-config.db-config.logic-delete-*
+#     全局逻辑删除，Mapper 自动追加 deleted = 0，业务代码不用手写这个条件。
+#
+# ===================================================================
+# 附录 C：prod 部署要点（虚拟机 + Docker）
+#
+#   docker-compose 里给 app 服务的 environment：
+#     SPRING_PROFILES_ACTIVE: prod
+#     DB_HOST: mysql            # 必须写 compose 里的服务名
+#     DB_PORT: 3306
+#     DB_NAME: book_mgt
+#     DB_USERNAME: book_mgt     # 用专用账号，不要直接用 root
+#     DB_PASSWORD: ${DB_PASSWORD}
+#     REDIS_HOST: redis
+#     REDIS_PASSWORD: ${REDIS_PASSWORD}
+#     BOOK_MGT_REMEMBER_KEY: ${BOOK_MGT_REMEMBER_KEY}
+#
+#   1. 容器内的 localhost 指的是容器自己，所以 MySQL / Redis 一定要写服务名，
+#      写 localhost 会连到容器本地然后连接被拒。
+#   2. upload.local-path 必须挂数据卷（如 ./data/upload:/app/upload），
+#      否则每次 docker compose up 重建容器，用户上传的封面全部丢失。
+#      日志目录 /app/logs 同理，想留日志就一起挂出来。
+#   3. 上面这些变量都带默认值，漏注入不会启动失败，只会连不上或者静默降级，
+#      所以首次部署后务必看一眼日志，确认连的是预期的主机。
+#   4. MySQL 一定要设强密码并使用专用账号。带 skip-grant-tables 或空密码的
+#      实例一旦把 3306 暴露到虚拟机的公网 IP 上，等于数据库直接对外开放。
+# ===================================================================

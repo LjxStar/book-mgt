@@ -10,9 +10,23 @@
 logs/
 *.log
 
+# -------------------------------------------------------------------
+# 配置文件：只提交不含密码的公共配置与模板
+#   application.yaml            公共配置，提交
+#   application-dev.yaml        本地开发，含真实密码 -> 忽略
+#   application-dev.example.yaml  开发模板，提交
+#   application-prod.yaml       生产配置，全部从环境变量取值、不含密码 -> 提交
+# 如果以后往 application-prod.yaml 里写了真实密码，请把它也加进下面的忽略列表。
+# -------------------------------------------------------------------
+/src/main/resources/application-dev.yaml
+/src/main/resources/application-local.yaml
+!/src/main/resources/application-dev.example.yaml
+!src/main/resources/application-local.example.yaml
+
 # 密钥：compose 的数据库密码、记住我签名密钥
 .env
 .env.*
+!.env.example
 
 # 备份（数据库 dump 与 upload 压缩包）
 /backup/

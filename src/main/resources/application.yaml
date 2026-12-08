@@ -1,104 +1,86 @@
-# 服务端口配置，读取 bookmgt 分组变量，默认 8088
+# ===================================================================
+# 公共配置 —— 所有环境共享，本文件不含任何密码
+#
+# 分层：application.yaml（公共）→ application-dev.yaml / application-prod.yaml（环境差异）
+# 取值写法统一为 ${环境变量:默认值}，容器里注入同名变量即可覆盖。
+# 每个配置项的详细说明与可用环境变量清单，见 application-dev.example.yaml。
+# ===================================================================
 server:
-  port: ${bookmgt.server.port:8088}
+  port: ${SERVER_PORT:8088}
   error:
-    # 异常响应不返回 message 详情，避免泄露信息
+    # 错误响应不携带异常信息，避免泄露内部细节
     include-message: never
   servlet:
     session:
-      # Session 超时时间 30 分钟
       timeout: 30m
       cookie:
-        # Cookie 禁止 JS 读取，防范 XSS
         http-only: true
-        # SameSite 策略：lax，平衡安全与普通跳转
         same-site: lax
+  # 收到 SIGTERM 后处理完在途请求再退出
+  shutdown: graceful
+  # 部署在 Nginx 之后时按 X-Forwarded-* 还原真实协议与主机
+  forward-headers-strategy: framework
 
 spring:
   application:
     name: book-mgt
   profiles:
-    active: dev
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
-    # 使用 Druid 连接池
     type: com.alibaba.druid.pool.DruidDataSource
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # MySQL 连接地址，从 bookmgt 分组读取变量
-    url: jdbc:mysql://${bookmgt.database.host:localhost}:${bookmgt.database.port:3306}/${bookmgt.database.dbname:book_mgt}?characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=Asia/Shanghai
-    username: ${bookmgt.database.username:root}
-    password: ${bookmgt.database.password:}
     druid:
-      # 初始化连接数
       initial-size: 1
-      # 最小空闲连接
       min-idle: 1
-      # 最大活跃连接数
-      max-active: 20
-      # 获取连接最大等待时间 5000ms
+      max-active: ${DB_POOL_MAX_ACTIVE:20}
       max-wait: 5000
-      # 连接有效性检测 SQL
+      # 借出前探活
       validation-query: SELECT 1
-  data:
-    redis:
-      # Redis 主机，从 bookmgt 分组读取变量
-      host: ${bookmgt.redis.host:localhost}
-      port: ${bookmgt.redis.port:6379}
-      password: ${bookmgt.redis.password:}
-      # 使用的 Redis 库编号
-      database: ${bookmgt.redis.database:0}
-      # 连接超时
-      connect-timeout: 1s
-      # 读写命令超时
-      timeout: 1s
-  cache:
-    # 缓存实现使用 Redis
-    type: redis
-    # 缓存名称，这里用于分类缓存
-    cache-names: category
-    redis:
-      # 缓存过期时间 10 分钟
-      time-to-live: 10m
-      # Redis key 前缀，区分不同业务
-      key-prefix: 'book-mgt:'
+      # 定时探活空闲连接，避免被 MySQL wait_timeout 断开后拿到失效连接
+      keep-alive: true
   servlet:
     multipart:
-      # 单个上传文件最大 2MB
-      max-file-size: 2MB
-      # 一次请求整体最大 10MB
+      # 与 upload.max-size 共用同一变量，否则两处不一致会导致超限请求被提前拦下
+      max-file-size: ${UPLOAD_MAX_SIZE:2MB}
       max-request-size: 10MB
+  cache:
+    type: redis
+    cache-names: category
+    redis:
+      time-to-live: 10m
+      key-prefix: 'book-mgt:'
 
-# MyBatis-Plus 配置
 mybatis-plus:
   configuration:
-    # 下划线字段自动转驼峰
     map-underscore-to-camel-case: true
   global-config:
-    # 关闭 MyBatis-Plus 启动 Banner
     banner: false
     db-config:
-      # 逻辑删除字段名
+      # 逻辑删除：Mapper 自动追加 deleted = 0
       logic-delete-field: deleted
-      # 已删除标记值
       logic-delete-value: 1
-      # 未删除标记值
       logic-not-delete-value: 0
-  # mapper xml 文件扫描位置
   mapper-locations: classpath*:mapper/*.xml
 
-# 文件上传配置
 upload:
-  # 上传方式：local 本地 / oss 阿里云，从 bookmgt 分组读取变量
-  type: ${bookmgt.upload.type:local}
-  # 本地存储路径，从 bookmgt 分组读取变量
-  local-path: ${bookmgt.upload.local-path:./upload}
-  # 单文件上传上限，和上面 multipart 保持一致
-  max-size: ${bookmgt.upload.max-size:2MB}
+  # local 存本地磁盘；oss 存阿里云，需配齐下面的 AK/SK
+  type: ${UPLOAD_TYPE:local}
+  local-path: ${UPLOAD_LOCAL_PATH:./upload}
+  max-size: ${UPLOAD_MAX_SIZE:2MB}
 
-# 阿里云 OSS 对象存储配置
 aliyun:
   oss:
-    endpoint: ${bookmgt.aliyun.oss.endpoint:oss-cn-beijing.aliyuncs.com}
-    region: ${bookmgt.aliyun.oss.region:cn-beijing}
-    bucket-name: ${bookmgt.aliyun.oss.bucket-name:}
-    access-key-id: ${bookmgt.aliyun.oss.access-key-id:}
-    access-key-secret: ${bookmgt.aliyun.oss.access-key-secret:}
+    endpoint: ${OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
+    region: ${OSS_REGION:cn-beijing}
+    # 留空表示不启用 OSS
+    bucket-name: ${OSS_BUCKET_NAME:}
+    access-key-id: ${OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
+
+bookmgt:
+  security:
+    # "记住我"签名密钥。留空则每次启动随机生成，重启后记住登录失效。
+    # 固定部署请注入 BOOK_MGT_REMEMBER_KEY（openssl rand -base64 32）
+    remember-key: ${BOOK_MGT_REMEMBER_KEY:}
