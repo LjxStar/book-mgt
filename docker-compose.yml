@@ -1,0 +1,133 @@
+# ===================================================================
+# Book-MGT 单机部署编排：app + MySQL + Redis
+#
+# 使用前先复制环境变量模板：
+#   cp .env.example .env
+#   vim .env        # 填好四个密码和 remember-key
+#
+# 启动：docker compose up -d --build
+# 查看：docker compose ps / docker compose logs -f app
+# ===================================================================
+name: book-mgt
+
+services:
+  # ------------------------------------------------------------------
+  # MySQL：只在内部网络暴露，不对宿主机开放端口
+  # ------------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: book-mgt-mysql
+    restart: unless-stopped
+    command:
+      # 字符集与建库脚本保持一致；时区固定东八区，避免时间字段差 8 小时
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+    environment:
+      TZ: Asia/Shanghai
+      # 冒号问号表示"必须提供"，没在 .env 里设置就启动失败，避免用空密码跑起来
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-book_mgt}
+      MYSQL_USER: ${MYSQL_USER:?请在 .env 中设置 MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中设置 MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动（数据目录为空）时自动执行建库脚本；之后重启不会再跑，
+      # 所以改动脚本不会影响已有数据。要重新初始化，得先删掉 mysql-data 卷。
+      - ./db/script.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - backend
+
+  # ------------------------------------------------------------------
+  # Redis：只做分类缓存，挂了业务会回落 MySQL；同样不对宿主机开放端口
+  # ------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: book-mgt-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?请在 .env 中设置 REDIS_PASSWORD}
+    environment:
+      TZ: Asia/Shanghai
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - backend
+
+  # ------------------------------------------------------------------
+  # 应用：构建自当前目录的 Dockerfile
+  # ------------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: book-mgt:1.0.0
+    container_name: book-mgt-app
+    restart: unless-stopped
+    depends_on:
+      # 等 MySQL 和 Redis 健康检查通过再启动，避免应用先起来连不上库
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8088
+      # 容器里 localhost 是容器自己，所以这里必须写服务名
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${MYSQL_DATABASE:-book_mgt}
+      DB_USERNAME: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_POOL_MAX_ACTIVE: ${DB_POOL_MAX_ACTIVE:-20}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DATABASE: 0
+      UPLOAD_TYPE: local
+      UPLOAD_LOCAL_PATH: /app/upload
+      UPLOAD_MAX_SIZE: ${UPLOAD_MAX_SIZE:-2MB}
+      LOG_DIR: /app/logs
+      # 不注入的话每次重启都会换密钥，所有人"记住我"失效
+      BOOK_MGT_REMEMBER_KEY: ${BOOK_MGT_REMEMBER_KEY:?请在 .env 中设置 BOOK_MGT_REMEMBER_KEY}
+    ports:
+      # 只把应用端口映射到宿主机，MySQL / Redis 不出网
+      - "${APP_PORT:-8088}:8088"
+    volumes:
+      # 这两处必须挂出来，否则删容器重建时用户上传的封面和日志全部丢失
+      - ./data/upload:/app/upload
+      - ./data/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8088/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  # 命名卷由 Docker 管理，存放数据库文件与 Redis AOF
+  mysql-data:
+  redis-data:

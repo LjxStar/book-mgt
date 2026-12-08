@@ -147,6 +147,20 @@ mvn spring-boot:run
 
 不切换时图片存在 `UPLOAD_LOCAL_PATH`（默认 `./upload`），通过 `/uploads/**` 对外访问。
 
+## Docker 部署（Ubuntu 虚拟机）
+
+仓库已内置完整的容器化部署方案，一台装好 Docker 的 Ubuntu 上三条命令即可跑起来：
+
+```bash
+cp .env.example .env && vim .env    # 填四个密码和 remember-key
+mkdir -p data/upload data/logs
+docker compose up -d --build
+```
+
+编排包含 `app` + `mysql` + `redis` 三个服务：MySQL 和 Redis 只在内部网络，不对外暴露端口；首次启动会自动执行 `db/script.sql` 建库并写入演示数据；上传目录与日志挂载到宿主机 `data/` 下。
+
+完整的操作步骤、防火墙配置、备份恢复和常见问题排查，见 **[部署流程.md](部署流程.md)**。
+
 ## 配置文件
 
 四个文件分工如下，改配置前先看这张表：
@@ -215,4 +229,4 @@ book-mgt/
 - **没有单元测试**：`src/test` 为空。交换状态机和全局锁是最需要测试覆盖的部分。
 - **写操作全局串行**：`BookWorkflowLock` 对 `role` 表种子行加 `SELECT ... FOR UPDATE`，把书籍/交换/分类/用户的写流程全部串行化。单机演示没问题，并发量上来会成为瓶颈，后续更适合按 `book_id` 加锁或引入乐观锁。
 - **服务端渲染**：没有提供 REST API，若要接移动端或前后端分离，需要额外封装接口层。
-- **Docker 部署暂未提供**：`application-prod.yaml` 已按容器化写好（服务名 `mysql` / `redis`、日志落盘、优雅停机），但 `Dockerfile` 与 `docker-compose.yml` 尚未加入仓库。
+- **单机部署**：Docker 编排只覆盖单机场景，没有做多实例负载均衡与数据库主从，横向扩展需要自行改造。

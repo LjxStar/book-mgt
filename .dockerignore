@@ -1,0 +1,33 @@
+# 构建上下文排除项：这些文件不需要发给 Docker daemon，
+# 排除后构建更快，也避免把密码、历史记录打进镜像。
+
+# 构建产物与依赖缓存（镜像内会重新编译）
+target/
+*.jar
+
+# 版本控制与 IDE
+.git/
+.gitignore
+.idea/
+*.iml
+
+# 运行时数据：数据库文件、上传的图片、日志、备份
+data/
+backup/
+upload/
+logs/
+*.log
+
+# 环境变量：绝不能进镜像
+.env
+.env.*
+!.env.example
+
+# 文档
+README.md
+部署流程.md
+
+# 其它
+.DS_Store
+Thumbs.db
+docker-compose.yml
